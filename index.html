@@ -1,0 +1,466 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>세트 배분 계산기</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css" rel="stylesheet">
+<style>
+  :root{
+    --bg:#E7E8EC;--ink:#15191F;--muted:#6B7280;--faint:#9AA1AB;
+    --card:#FFFFFF;--line:#D6DAE0;--line-soft:#E7EAEF;
+    --accent:#1F7A5C;--accent-deep:#155C45;--accent-soft:#E2F0EA;
+    --warn:#B4541E;--warn-soft:#F4E6DC;
+    --lock:#3A5BA0;--lock-soft:#E4EAF6;
+    --coffee:#6F3D1F;--side:#2D5A7B;
+    --mono:'Space Grotesk',ui-monospace,monospace;
+    --kr:'Pretendard','Pretendard Variable',-apple-system,BlinkMacSystemFont,sans-serif;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{background:var(--bg);color:var(--ink);font-family:var(--kr);
+    line-height:1.5;-webkit-font-smoothing:antialiased}
+  body{padding:20px 16px 72px}
+
+  .wrap{max-width:393px;margin:0 auto}
+
+  /* ── 헤더 ── */
+  .eyebrow{font-family:var(--mono);font-size:11px;font-weight:600;letter-spacing:.12em;
+    text-transform:uppercase;color:var(--accent);margin-bottom:6px}
+  h1{font-size:26px;font-weight:600;letter-spacing:-.015em;line-height:1.12;margin-bottom:6px}
+  .sub{color:var(--muted);font-size:13px;line-height:1.55}
+  .sub b{font-weight:600;color:var(--ink)}
+
+  /* ── 카드 ── */
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;
+    box-shadow:0 1px 2px rgba(20,30,40,.04),0 4px 14px rgba(20,30,40,.05);
+    padding:16px;margin-top:14px}
+  .card-title{display:flex;align-items:baseline;gap:8px;margin-bottom:14px}
+  .card-title h2{font-size:14px;font-weight:600}
+  .card-title span{font-family:var(--mono);font-size:11px;color:var(--faint)}
+
+  /* ── 판매 조건 ── */
+  .field-block{display:flex;flex-direction:column;gap:5px;margin-bottom:12px}
+  .field-block:last-child{margin-bottom:0}
+  .cap{font-size:11px;color:var(--faint);font-weight:500;letter-spacing:.02em}
+
+  .seg{display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:#F8F8FA}
+  .seg button{flex:1;border:none;background:transparent;color:var(--muted);
+    font-family:var(--kr);font-size:13px;font-weight:600;padding:10px 6px;
+    cursor:pointer;transition:.15s;white-space:nowrap}
+  .seg button.on{color:#fff}
+  #itemSeg button.on{background:var(--coffee)}
+  #itemSeg button[data-item="side"].on{background:var(--side)}
+  #branchSeg button.on{background:var(--accent)}
+
+
+
+  /* ── 세트 테이블 ── */
+  .rows-head,.row{display:grid;grid-template-columns:22px 1fr 1fr 1fr;gap:8px;align-items:center}
+  .rows-head{padding-bottom:8px;border-bottom:1px solid var(--line-soft);margin-bottom:10px}
+  .rows-head span{font-size:11px;color:var(--muted);font-weight:500}
+  .rows-head .h-idx{font-family:var(--mono);text-align:center}
+  .row{margin-bottom:10px}
+  .row .idx{font-family:var(--mono);font-size:12px;color:var(--faint);text-align:center;font-weight:600}
+
+  label.field{display:flex;flex-direction:column;gap:3px}
+  .field .cap{font-size:10px;color:var(--faint);font-weight:500}
+  input[type=number],select{font-family:var(--mono);font-size:14px;font-weight:500;color:var(--ink);
+    border:1px solid var(--line);border-radius:9px;padding:8px 8px;width:100%;
+    background:#F8F8FA;transition:border-color .15s,box-shadow .15s;-moz-appearance:textfield}
+  select{font-family:var(--kr);font-size:12px;cursor:pointer;padding:8px 4px}
+  #coffeeRate,#sideRate{font-family:var(--mono);font-size:14px;font-weight:600}
+  input[type=number]::-webkit-outer-spin-button,
+  input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+  input:focus,select:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+
+  /* ── 계산 버튼 ── */
+  .go{width:100%;border:none;background:var(--accent);color:#fff;
+    border-radius:11px;padding:15px;font-family:var(--kr);font-size:15px;font-weight:600;
+    cursor:pointer;transition:.15s;margin-top:16px;letter-spacing:.01em}
+  .go:hover{background:var(--accent-deep)}
+  .go:active{transform:translateY(1px)}
+  .err{color:var(--warn);font-size:12px;margin-top:8px;min-height:16px}
+
+  /* ── 결과 요약 ── */
+  .summary{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
+  .kpi{background:var(--card);border:1px solid var(--line-soft);border-radius:11px;padding:12px 14px}
+  .kpi.full{grid-column:1/-1}
+  .kpi .k-label{font-size:11px;color:var(--muted);margin-bottom:5px;font-weight:500}
+  .kpi .k-val{font-family:var(--mono);font-size:22px;font-weight:600;line-height:1.05}
+  .kpi.dev .k-val{color:var(--accent)}.kpi.dev.high .k-val{color:var(--warn)}
+  .kpi .k-unit{font-size:12px;color:var(--faint);font-family:var(--kr);font-weight:400;margin-left:2px}
+  .kpi .k-note{font-size:10px;color:var(--faint);margin-top:5px;line-height:1.4}
+
+  /* ── 지점 카드 ── */
+  .branches{display:flex;flex-direction:column;gap:10px}
+  .branch{background:var(--card);border:1px solid var(--line);border-radius:13px;
+    box-shadow:0 1px 2px rgba(20,30,40,.04),0 4px 14px rgba(20,30,40,.05);
+    padding:14px 16px}
+  .b-head{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:12px}
+  .b-name{font-weight:600;font-size:14px}
+  .b-total{font-family:var(--mono);font-weight:600;font-size:14px}
+  .b-total small{color:var(--faint);font-family:var(--kr);font-weight:400;font-size:11px}
+
+  .bar-track{position:relative;height:8px;background:var(--line-soft);border-radius:6px;margin-bottom:5px}
+  .bar-fill{height:100%;background:var(--accent);border-radius:6px;transition:width .5s cubic-bezier(.2,.8,.2,1)}
+  .bar-fill.under{background:var(--warn)}
+  .avg-line{position:absolute;top:-3px;bottom:-3px;width:1.5px;background:var(--ink);opacity:.4;border-radius:2px}
+  .avg-line-label{position:absolute;top:-14px;font-family:var(--mono);font-size:9px;color:var(--ink);opacity:.55;white-space:nowrap;transform:translateX(-50%)}
+  .b-diff{font-family:var(--mono);font-size:10px;color:var(--faint);margin:0 0 10px}
+  .b-diff b{color:var(--ink);font-weight:600}
+
+  .chips{display:flex;flex-wrap:wrap;gap:5px}
+  .chip{display:inline-flex;align-items:center;gap:5px;background:var(--accent-soft);
+    border:1px solid #CFE6DC;border-radius:7px;padding:4px 8px;font-size:11px;color:var(--accent-deep)}
+  .chip .ct{font-family:var(--mono);font-weight:600}
+  .chip.locked{background:var(--lock-soft);border-color:#C9D5EC;color:var(--lock)}
+  .chip.empty{background:var(--line-soft);border-color:var(--line-soft);color:var(--faint)}
+
+  .b-time{margin-top:10px;padding-top:10px;border-top:1px solid var(--line-soft);
+    font-size:11px;color:var(--muted);display:flex;justify-content:space-between;align-items:center}
+  .b-time b{font-family:var(--mono);color:var(--ink);font-weight:600;font-size:12px}
+
+  .empty-state{color:var(--faint);text-align:center;padding:24px;font-size:13px}
+  #results{margin-top:14px}
+  .legend{font-size:11px;color:var(--faint);margin-top:12px;display:flex;gap:12px;flex-wrap:wrap}
+  .legend i{display:inline-block;width:10px;height:10px;border-radius:3px;vertical-align:-1px;margin-right:4px}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <p class="eyebrow">I LOVE COFFEE @하요미</p>
+    <h1><b>특별 주문</b> 세트 배분 계산기</h1>
+    <p class="sub">세트 단위로 배분하며, 지점별 <b>낱개 총합 차이(최대−최소)</b>를 최소화합니다.</p>
+  </header>
+
+  <!-- 판매 조건 -->
+  <section class="card">
+    <div class="card-title"><h2>판매 조건</h2><span>conditions</span></div>
+
+    <div class="field-block">
+      <span class="cap">품목</span>
+      <div class="seg" id="itemSeg">
+        <button data-item="coffee" class="on">☕ 커피</button>
+        <button data-item="side">🥐 사이드</button>
+      </div>
+    </div>
+
+    <div class="field-block">
+      <span class="cap">지점 수</span>
+      <div class="seg" id="branchSeg"></div>
+    </div>
+
+    <div class="field-block" id="coffeeRateBlock">
+      <span class="cap">커피 판매 속도 (개/h)</span>
+      <select id="coffeeRate">
+        <option value="1800">1,800</option>
+        <option value="1872">1,872</option>
+        <option value="1944">1,944</option>
+        <option value="2070">2,070</option>
+        <option value="2196">2,196</option>
+        <option value="2340">2,340</option>
+        <option value="2520">2,520</option>
+        <option value="2700" selected>2,700</option>
+        <option value="2916">2,916</option>
+        <option value="3132">3,132</option>
+        <option value="3384">3,384</option>
+        <option value="3636">3,636</option>
+        <option value="3942">3,942</option>
+        <option value="4320">4,320</option>
+        <option value="4824">4,824</option>
+        <option value="5400">5,400</option>
+      </select>
+    </div>
+    <div class="field-block" id="sideRateBlock" style="display:none">
+      <span class="cap">사이드 판매 속도 (개/h)</span>
+      <select id="sideRate">
+        <option value="600">600</option>
+        <option value="672">672</option>
+        <option value="756">756</option>
+        <option value="852">852</option>
+        <option value="960">960</option>
+        <option value="1080" selected>1,080</option>
+        <option value="1224">1,224</option>
+        <option value="1392">1,392</option>
+        <option value="1584">1,584</option>
+        <option value="1812">1,812</option>
+        <option value="2082">2,082</option>
+        <option value="2382">2,382</option>
+        <option value="2730">2,730</option>
+        <option value="3150">3,150</option>
+      </select>
+    </div>
+  </section>
+
+  <!-- 세트 종류 -->
+  <section class="card">
+    <div class="card-title"><h2>세트 종류</h2><span>3 types</span></div>
+    <div class="rows-head">
+      <span class="h-idx">#</span>
+      <span>낱개 수</span>
+      <span>세트 수</span>
+      <span>판매 지점</span>
+    </div>
+    <div id="rows"></div>
+  </section>
+
+  <!-- 계산 버튼 -->
+  <section class="card" style="padding-bottom:4px">
+    <button class="go" id="calc">배분 계산하기</button>
+    <div class="err" id="err"></div>
+  </section>
+
+  <div id="results"></div>
+</div>
+
+<script>
+(function(){
+  const ITEM_CFG={
+    coffee:{maxBranch:3,label:'커피'},
+    side:{maxBranch:2,label:'사이드'}
+  };
+  let currentItem='coffee';
+  let nBranches=3;
+  const BRANCH_2_IDX=1;
+  const rowsEl=document.getElementById('rows');
+  const resultsEl=document.getElementById('results');
+  const errEl=document.getElementById('err');
+  const itemSeg=document.getElementById('itemSeg');
+  const branchSeg=document.getElementById('branchSeg');
+  const coffeeRateEl=document.getElementById('coffeeRate');
+  const defaults=[[10,2],[5,3],[3,4]];
+
+  function rebuildLocks(){
+    document.querySelectorAll('.lock').forEach(sel=>{
+      const prev=sel.value;
+      sel.innerHTML=`<option value="">전 지점</option><option value="${BRANCH_2_IDX}">2호점 고정</option>`;
+      sel.value=prev!==''?prev:'';
+    });
+  }
+
+  function buildBranchSeg(){
+    const max=ITEM_CFG[currentItem].maxBranch;
+    branchSeg.innerHTML='';
+    for(let i=1;i<=max;i++){
+      const b=document.createElement('button');
+      b.dataset.n=i;
+      b.textContent=i+'개';
+      if(i===Math.min(nBranches,max))b.classList.add('on');
+      branchSeg.appendChild(b);
+    }
+    nBranches=Math.min(nBranches,max);
+  }
+
+  function rowMarkup(i,per,count){
+    return `<div class="row">
+      <div class="idx">${String(i+1).padStart(2,'0')}</div>
+      <label class="field"><span class="cap">낱개</span>
+        <input type="number" class="per" min="1" step="1" value="${per}"></label>
+      <label class="field"><span class="cap">세트</span>
+        <input type="number" class="count" min="0" step="1" value="${count}"></label>
+      <label class="field"><span class="cap">지점</span>
+        <select class="lock"></select></label>
+    </div>`;
+  }
+  defaults.forEach(([p,c],i)=>rowsEl.insertAdjacentHTML('beforeend',rowMarkup(i,p,c)));
+  rebuildLocks();
+
+  itemSeg.addEventListener('click',e=>{
+    const b=e.target.closest('button');if(!b)return;
+    currentItem=b.dataset.item;
+    [...itemSeg.children].forEach(x=>x.classList.toggle('on',x===b));
+    document.getElementById('coffeeRateBlock').style.display=currentItem==='coffee'?'':'none';
+    document.getElementById('sideRateBlock').style.display=currentItem==='side'?'':'none';
+    buildBranchSeg();
+  });
+
+  branchSeg.addEventListener('click',e=>{
+    const b=e.target.closest('button');if(!b)return;
+    nBranches=Number(b.dataset.n);
+    [...branchSeg.children].forEach(x=>x.classList.toggle('on',x===b));
+  });
+
+  buildBranchSeg();
+
+  function range(b){let mx=-Infinity,mn=Infinity;for(const x of b){if(x.total>mx)mx=x.total;if(x.total<mn)mn=x.total;}return mx-mn;}
+  function ssd(b,avg){return b.reduce((s,x)=>s+(x.total-avg)*(x.total-avg),0);}
+  function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
+
+  function improve(branches){
+    let changed=true,guard=0;
+    while(changed&&guard++<5000){
+      changed=false;
+      const order=[...branches].sort((a,b)=>a.total-b.total);
+      const lo=order[0],hi=order[order.length-1];
+      const gap=hi.total-lo.total;if(gap<=0)break;
+      let best=null;
+      for(const s of hi.sets){
+        if(s.lock!==null)continue;
+        const ng=Math.abs((hi.total-s.size)-(lo.total+s.size));
+        if(ng<gap&&(best===null||ng<best.g))best={s,g:ng};
+      }
+      if(best){
+        hi.sets.splice(hi.sets.indexOf(best.s),1);lo.sets.push(best.s);
+        hi.total-=best.s.size;lo.total+=best.s.size;changed=true;continue;
+      }
+      let sw=null;
+      for(const sh of hi.sets){if(sh.lock!==null)continue;
+        for(const sl of lo.sets){if(sl.lock!==null)continue;
+          if(sh.size<=sl.size)continue;
+          const d=sh.size-sl.size,ng=Math.abs((hi.total-d)-(lo.total+d));
+          if(ng<gap&&(sw===null||ng<sw.g))sw={sh,sl,g:ng};
+        }}
+      if(sw){
+        hi.sets.splice(hi.sets.indexOf(sw.sh),1);hi.sets.push(sw.sl);
+        lo.sets.splice(lo.sets.indexOf(sw.sl),1);lo.sets.push(sw.sh);
+        const d=sw.sh.size-sw.sl.size;hi.total-=d;lo.total+=d;changed=true;
+      }
+    }
+  }
+
+  function solve(types,n){
+    const initBranches=()=>{
+      const br=Array.from({length:n},()=>({total:0,sets:[]}));
+      types.forEach((t,ti)=>{
+        if(t.lock!==null&&t.lock<n){
+          for(let i=0;i<t.count;i++){
+            const s={size:t.per,type:ti,lock:t.lock};
+            br[t.lock].sets.push(s);br[t.lock].total+=t.per;
+          }
+        }
+      });
+      return br;
+    };
+    const free=[];
+    types.forEach((t,ti)=>{if(t.lock===null||t.lock>=n)for(let i=0;i<t.count;i++)free.push({size:t.per,type:ti,lock:null});});
+    const total=types.reduce((s,t)=>s+t.per*t.count,0);
+    const avg=total/n;
+    const orders=[[...free].sort((a,b)=>b.size-a.size)];
+    for(let k=0;k<40;k++)orders.push(shuffle([...free]));
+    let best=null,bestKey=[Infinity,Infinity];
+    for(const ord of orders){
+      const br=initBranches();
+      const freeClone=ord.map(s=>({...s}));
+      for(const s of freeClone){
+        let mi=0;for(let i=1;i<n;i++)if(br[i].total<br[mi].total)mi=i;
+        br[mi].total+=s.size;br[mi].sets.push(s);
+      }
+      improve(br);
+      const key=[range(br),ssd(br,avg)];
+      if(key[0]<bestKey[0]||(key[0]===bestKey[0]&&key[1]<bestKey[1])){best=br;bestKey=key;}
+    }
+    return{branches:best,total,avg};
+  }
+
+  function fmtTime(min){
+    let sec=Math.round(min*60);if(sec<=0)return'0초';
+    const h=Math.floor(sec/3600);sec-=h*3600;
+    const m=Math.floor(sec/60);const s=sec-m*60;
+    const p=[];if(h)p.push(h+'시간');if(m)p.push(m+'분');if(s)p.push(s+'초');
+    return p.join(' ');
+  }
+
+  function branchName(i,n){
+    if(n===1)return'지점';
+    return i===0?'1호점':i===1?'2호점':i===2?'3호점':`${i+1}호점`;
+  }
+
+  function render(types,n,rate){
+    const{branches,total,avg}=solve(types,n);
+    branches.sort((a,b)=>b.total-a.total);
+    const maxTotal=Math.max(...branches.map(b=>b.total),1);
+    const dev=range(branches);
+    const devHigh=avg>0&&dev/avg>0.15;
+    const maxTime=Math.max(...branches.map(b=>b.total/rate));
+    const totalSets=types.reduce((s,t)=>s+t.count,0);
+    const itemLabel=ITEM_CFG[currentItem].label;
+
+    const summary=`<div class="summary">
+      <div class="kpi">
+        <p class="k-label">총 낱개 수</p>
+        <p class="k-val">${total}<span class="k-unit">개</span></p>
+        <p class="k-note">${itemLabel} · ${totalSets}세트 · ${n}개 지점</p>
+      </div>
+      <div class="kpi dev ${devHigh?'high':''}">
+        <p class="k-label">최대 편차</p>
+        <p class="k-val">${dev}<span class="k-unit">개</span></p>
+        <p class="k-note">${dev===0?'완벽히 균등':'세트 제약 내 최소'}</p>
+      </div>
+      <div class="kpi full">
+        <p class="k-label">전체 소진 시간</p>
+        <p class="k-val" style="font-size:20px">${fmtTime(maxTime)}</p>
+        <p class="k-note">가장 늦게 끝나는 지점 기준</p>
+      </div>
+    </div>`;
+
+    const cards=branches.map((b,i)=>{
+      const lockIdx=b.sets.find(s=>s.lock!==null)?.lock;
+      const displayName=n===1?'지점':lockIdx!==undefined?branchName(lockIdx,n):branchName(i,n);
+      const grouped={};
+      b.sets.forEach(s=>{
+        const k=s.type+'|'+(s.lock!==null?'L':'F');
+        grouped[k]=grouped[k]||{type:s.type,locked:s.lock!==null,n:0};
+        grouped[k].n++;
+      });
+      const chips=b.sets.length===0
+        ?`<span class="chip empty">배정 없음</span>`
+        :Object.values(grouped).sort((a,c)=>types[c.type].per-types[a.type].per).map(g=>
+          `<span class="chip ${g.locked?'locked':''}">
+            ${g.locked?'<span style="font-size:9px">🔒</span>':''}
+            <span class="ct">${types[g.type].per}개입</span> × ${g.n}세트
+          </span>`).join('');
+      const pct=b.total/maxTotal*100,avgPct=avg/maxTotal*100;
+      const diff=+(b.total-avg).toFixed(1);
+      const diffTxt=diff===0?'평균과 동일':diff>0?`평균 +${diff}`:`평균 ${diff}`;
+      return `<div class="branch">
+        <div class="b-head">
+          <span class="b-name">${displayName}</span>
+          <span class="b-total">${b.total}<small> 개</small></span>
+        </div>
+        <div class="bar-track">
+          <div class="bar-fill ${b.total<avg?'under':''}" style="width:${pct}%"></div>
+          <div class="avg-line" style="left:${avgPct}%">
+            <span class="avg-line-label">평균</span>
+          </div>
+        </div>
+        <p class="b-diff"><b>${diffTxt}</b></p>
+        <div class="chips">${chips}</div>
+        <div class="b-time"><span>예상 판매 시간</span><b>${fmtTime(b.total/rate)}</b></div>
+      </div>`;
+    }).join('');
+
+    resultsEl.innerHTML=summary
+      +`<div class="branches">${cards}</div>`
+      +`<p class="legend">
+          <span><i style="background:var(--accent)"></i>평균 이상</span>
+          <span><i style="background:var(--warn)"></i>평균 미만</span>
+          <span><i style="background:var(--lock)"></i>2호점 고정</span>
+        </p>`;
+    resultsEl.scrollIntoView({behavior:'smooth',block:'nearest'});
+  }
+
+  document.getElementById('calc').addEventListener('click',()=>{
+    errEl.textContent='';
+    const rows=[...rowsEl.querySelectorAll('.row')];
+    const types=rows.map(r=>{
+      const per=parseInt(r.querySelector('.per').value,10);
+      const count=parseInt(r.querySelector('.count').value,10);
+      const lv=r.querySelector('.lock').value;
+      return{per,count,lock:lv===''?null:Number(lv)};
+    }).filter(t=>t.per>0&&t.count>0);
+    if(types.length===0){errEl.textContent='세트당 낱개 수와 세트 개수를 1 이상으로 입력해 주세요.';return;}
+    const sideRateEl=document.getElementById('sideRate');
+    const rate=currentItem==='coffee'?Number(coffeeRateEl.value)/60:Number(sideRateEl.value)/60;
+    render(types,nBranches,rate);
+  });
+
+  resultsEl.innerHTML=`<div class="card"><p class="empty-state">조건을 입력하고 <b>배분 계산하기</b>를 눌러 주세요.</p></div>`;
+})();
+</script>
+</body>
+</html>
